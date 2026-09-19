@@ -105,14 +105,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $_SESSION['logged'] = true;
                     $_SESSION['student_id'] = $user['student_id'];
 
-                    /*
-                    |--------------------------------------------------------------------------
-                    | Keep the page visible for review while still showing the
-                    | success notification.
-                    |--------------------------------------------------------------------------
-                    */
-
-                    $loginSuccess = true;
+                    header('Location: dashboard.php');
+                    exit;
 
                 } else {
 
@@ -164,8 +158,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         rel="stylesheet"
         href="../css/login.css"
     >
-
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <style>
         /* Lets login.js detect browser autofill via animationstart,
@@ -284,6 +276,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div class="field">
 
                     <label for="student_id">
+                        <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="8" cy="10" r="2"></circle><path d="M5.5 16c.7-1.5 1.7-2.2 2.5-2.2s1.8.7 2.5 2.2M13 10h5M13 14h5"></path></svg>
                         Student ID
                     </label>
 
@@ -297,7 +290,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             ENT_QUOTES,
                             'UTF-8'
                         ) ?>"
-                        placeholder="Enter your Student ID"
                         maxlength="9"
                     >
 
@@ -315,6 +307,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <div class="field-heading">
 
                         <label for="password">
+                            <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2"></path></svg>
                             Password
                         </label>
 
@@ -335,7 +328,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             name="password"
                             type="password"
                             autocomplete="current-password"
-                            placeholder="Enter your password"
                         >
 
 
@@ -468,7 +460,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
 
             <a
-                href="../admin/login.php"
+                href="admin/admin.php"
                 class="ghost-button"
             >
                 Log in as Administrator

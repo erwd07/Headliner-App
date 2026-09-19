@@ -148,6 +148,7 @@ $todayLabel = date('l, F j, Y');
                 <div class="field">
 
                     <label for="student_id">
+                        <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="8" cy="10" r="2"></circle><path d="M5.5 16c.7-1.5 1.7-2.2 2.5-2.2s1.8.7 2.5 2.2M13 10h5M13 14h5"></path></svg>
                         Student ID
                     </label>
 
@@ -186,6 +187,7 @@ $todayLabel = date('l, F j, Y');
                 <div class="field">
 
                     <label for="email">
+                        <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m4 7 8 6 8-6"></path></svg>
                         Email
                     </label>
 
@@ -223,6 +225,7 @@ $todayLabel = date('l, F j, Y');
                 <div class="field">
 
                     <label for="password">
+                        <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2"></path></svg>
                         Password
                     </label>
 
@@ -325,6 +328,7 @@ $todayLabel = date('l, F j, Y');
                 <div class="field">
 
                     <label for="confirm_password">
+                        <svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7v5c0 4.5-3.4 7.7-8 9-4.6-1.3-8-4.5-8-9V7l8-4Z"></path><path d="m8.5 12 2.2 2.2 4.8-5"></path></svg>
                         Confirm Password
                     </label>
 

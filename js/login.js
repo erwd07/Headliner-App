@@ -36,11 +36,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     NotificationCenter.subscribe('login:attempt', () => {
-        notify('Validating credentials...');
+        console.log('Validating credentials...');
     });
 
     NotificationCenter.subscribe('login:success', () => {
-        notify('Validation complete. Submitting credentials...');
+        console.log('Validation complete. Submitting credentials...');
     });
 
     NotificationCenter.subscribe('login:failed', (message) => {
@@ -49,13 +49,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     parentContainer.addEventListener('click', (event) => {
         if (event.target === submitButton) {
-            console.log('Bubble: Login Button -> Parent Container');
+            console.log('Login Button -> Parent Container');
         }
     });
 
     parentContainer.addEventListener('click', (event) => {
         if (event.target === submitButton) {
-            console.log('Capture: Parent Container -> Login Button');
+            console.log('Parent Container -> Login Button');
         }
     }, { capture: true });
 
@@ -113,29 +113,13 @@ document.addEventListener('DOMContentLoaded', () => {
             valid = false;
         }
 
-        // Show SweetAlert for validation errors if any
         if (!valid) {
-            const errorMessages = [];
-            if (studentIdError.textContent) {
-                errorMessages.push(studentIdError.textContent);
-            }
-            if (passwordError.textContent) {
-                errorMessages.push(passwordError.textContent);
-            }
+            const errorMessages = [
+                studentIdError.textContent,
+                passwordError.textContent
+            ].filter(Boolean);
 
-            if (errorMessages.length > 0) {
-                NotificationCenter.publish('login:failed', errorMessages.join(' '));
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Login Error',
-                    html: errorMessages.map(error => `<p style="margin: 8px 0; text-align: left;">• ${error}</p>`).join(''),
-                    confirmButtonColor: '#1e3a8a',
-                    didOpen: () => {
-                        const content = Swal.getHtmlContainer();
-                        content.style.textAlign = 'left';
-                    }
-                });
-            }
+            NotificationCenter.publish('login:failed', errorMessages.join(' '));
         }
 
         return valid;
@@ -184,11 +168,13 @@ document.addEventListener('DOMContentLoaded', () => {
     studentId.addEventListener('input', () => {
         studentId.classList.remove('input-error');
         studentIdError.textContent = '';
+        console.log("Student ID field focused.");
     });
 
     password.addEventListener('input', () => {
         password.classList.remove('input-error');
         passwordError.textContent = '';
+        console.log("Student ID field clicked.");
     });
 
     // 'change' catches cases where a value is set programmatically
@@ -263,24 +249,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     forgotPassword.addEventListener('click', (event) => {
         event.preventDefault();
-        Swal.fire({
-            icon: 'info',
-            title: 'Password recovery',
-            text: 'Password recovery is not configured yet.',
-            confirmButtonColor: '#1e3a8a'
-        });
+        notify('Password recovery is not configured yet.');
     });
 
     // Guarded: this button doesn't exist on every page yet, so don't
     // crash the rest of the script (this was the previous bug).
     if (ssoButton) {
         ssoButton.addEventListener('click', () => {
-            Swal.fire({
-                icon: 'info',
-                title: 'University SSO',
-                text: 'University SSO is not configured yet.',
-                confirmButtonColor: '#1e3a8a'
-            });
+            notify('University SSO is not configured yet.');
         });
     }
 
@@ -289,32 +265,19 @@ document.addEventListener('DOMContentLoaded', () => {
     | Server-side login success (from PHP)
     |--------------------------------------------------------------------------
     | login.php sets data-login-success on <body> when $loginSuccess is true.
-    | Show a SweetAlert success notification but keep the page visible.
+    | Keep the page visible briefly before redirecting to the dashboard.
     |--------------------------------------------------------------------------
     */
 
     const loginSuccess = document.body.dataset.loginSuccess;
     if (loginSuccess) {
-        // Clear form fields after successful login
         form.reset();
-        
-        Swal.mixin({
-            toast: true,
-            position: "top-end",
-            showConfirmButton: false,
-            timer: 3000,
-            timerProgressBar: true,
-            didOpen: (toast) => {
-                toast.onmouseenter = Swal.stopTimer;
-                toast.onmouseleave = Swal.resumeTimer;
-            }
-        }).fire({
-            icon: "success",
-            title: "Signed in successfully"
-        }).then(() => {
-            // Redirect to homepage after toast completes
-            window.location.href = 'home.php';
-        });
+        submitButton.disabled = true;
+        notify('Login successful! Redirecting to your dashboard...');
+
+        setTimeout(() => {
+            window.location.replace('dashboard.php');
+        }, 5000);
     }
 
     /*
@@ -322,35 +285,25 @@ document.addEventListener('DOMContentLoaded', () => {
     | Server-side login error (from PHP)
     |--------------------------------------------------------------------------
     | login.php sets data-login-error on <body> when $error is non-empty.
-    | Surface it as a SweetAlert on top of the existing inline banner.
+    | Surface it in the existing inline notification area.
     |--------------------------------------------------------------------------
     */
 
     const serverError = document.body.dataset.loginError;
     if (serverError) {
-        Swal.fire({
-            icon: 'error',
-            title: 'Sign in failed',
-            text: serverError,
-            confirmButtonColor: '#1e3a8a'
-        });
+        notify(serverError);
     }
 
     /*
     |--------------------------------------------------------------------------
     | Registration success notification (from login page)
     |--------------------------------------------------------------------------
-    | When user is redirected from registration page, show success message.
+    | When user is redirected from registration page, show the success message.
     |--------------------------------------------------------------------------
     */
 
     const registrationSuccess = document.body.dataset.registrationSuccess;
     if (registrationSuccess) {
-        Swal.fire({
-            icon: 'success',
-            title: 'Account created!',
-            text: registrationSuccess,
-            confirmButtonColor: '#1e3a8a'
-        });
+        notify(registrationSuccess);
     }
 });

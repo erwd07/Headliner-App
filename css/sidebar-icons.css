@@ -1,0 +1,33 @@
+.sidebar .nav a svg,
+.sidebar .logout .fi {
+    flex-shrink: 0;
+    transform-origin: center;
+    transition: transform 200ms cubic-bezier(.2,.8,.2,1), color 200ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .sidebar .nav a:hover svg,
+    .sidebar .logout:hover .fi {
+        transform: translateY(-2px) scale(1.12);
+        color: #fff;
+    }
+}
+
+.sidebar .nav a:focus-visible svg,
+.sidebar .logout:focus-visible .fi {
+    transform: translateY(-2px) scale(1.12);
+    color: #fff;
+}
+
+.sidebar .nav a:active svg,
+.sidebar .logout:active .fi {
+    transform: scale(.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sidebar .nav a svg,
+    .sidebar .logout .fi {
+        transition: none;
+        transform: none !important;
+    }
+}
