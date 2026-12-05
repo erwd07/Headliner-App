@@ -1,0 +1,8 @@
+/uploads/applications/*
+!/uploads/applications/.htaccess
+/storage/backups/
+headliner_backup_*.sql
+/uploads/applications/*
+!/uploads/applications/.htaccess
+/storage/backups/
+headliner_backup_*.sql

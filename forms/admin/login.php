@@ -6,16 +6,16 @@ $accountFlash = $_SESSION['admin_account_flash'] ?? '';
 unset($_SESSION['admin_account_flash']);
 $_SESSION['admin_login_csrf'] ??= bin2hex(random_bytes(32));
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!hash_equals($_SESSION['admin_login_csrf'], (string) ($_POST['csrf'] ?? ''))) {
+    if (!auth_csrf_valid($_POST['csrf'] ?? null, $_SESSION['admin_login_csrf'])) {
         http_response_code(403); $error = 'Reload this page and try again.';
     } elseif (time() < ($_SESSION['admin_retry_at'] ?? 0)) {
         $error = 'Please wait a moment before trying again.';
     } else {
         $pdo = review_db();
         $query = $pdo->prepare('SELECT username, password_hash FROM admin_accounts WHERE username = ?');
-        $query->execute([trim((string) ($_POST['username'] ?? ''))]);
+        $query->execute([trim(auth_text($_POST, 'username', 60))]);
         $admin = $query->fetch();
-        if ($admin && password_verify((string) ($_POST['password'] ?? ''), $admin['password_hash'])) {
+        if ($admin && password_verify(auth_text($_POST, 'password', 4096), $admin['password_hash'])) {
             session_regenerate_id(true);
             $_SESSION['admin_username'] = $admin['username'];
             unset($_SESSION['admin_retry_at'], $_SESSION['admin_login_csrf']);

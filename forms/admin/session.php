@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../config/auth-security.php';
 // Admin authentication uses its own cookie and session storage entry.
 if (session_status() === PHP_SESSION_ACTIVE && session_name() !== 'HEADLINER_ADMIN') {
     session_write_close();

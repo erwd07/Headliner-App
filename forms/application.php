@@ -1,9 +1,9 @@
 <?php
 
-session_start();
+require_once __DIR__ . '/../config/applicant-session.php';
 
-ini_set('display_errors', '1');
-ini_set('display_startup_errors', '1');
+ini_set('display_errors', '0');
+ini_set('display_startup_errors', '0');
 error_reporting(E_ALL);
 
 
@@ -22,6 +22,17 @@ if (
 }
 
 
+require_once __DIR__ . '/../config/application-security.php';
+require_once __DIR__ . '/../config/status-workflow.php';
+header('X-Content-Type-Options: nosniff');
+header('Cache-Control: private, no-store');
+header("Content-Security-Policy: base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'");
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !application_csrf_valid($_POST['application_csrf'] ?? null, $_SESSION['application_csrf'] ?? null)) {
+    http_response_code(403);
+    exit('Your form session could not be verified. Reload the application page and try again.');
+}
+$_SESSION['application_csrf'] ??= bin2hex(random_bytes(32));
+
 /*
 |--------------------------------------------------------------------------
 | DATABASE CONNECTION
@@ -30,53 +41,15 @@ if (
 |--------------------------------------------------------------------------
 */
 
-$host = "localhost";
-$dbname = "headliner";
-$dbuser = "root";
-$dbpass = "root";
-
 try {
-
-    $pdo = new PDO(
-        "mysql:host=" . $host . ";dbname=" . $dbname . ";charset=utf8mb4",
-        $dbuser,
-        $dbpass,
-        array(
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES => false
-        )
-    );
-
+    require_once __DIR__ . '/../config/database.php';
+    $pdo = (new Database())->conn;
+    $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
 
-    die("
-        <div style='
-            max-width:700px;
-            margin:60px auto;
-            padding:25px;
-            font-family:Arial,sans-serif;
-            background:#fff1f3;
-            border:1px solid #e0b5bd;
-            border-radius:12px;
-            color:#7d2633;
-        '>
-            <h2>Database Connection Error</h2>
-            <p>
-                Unable to connect to the <strong>headliner</strong> database.
-            </p>
-            <p>
-                Make sure MySQL is running in Laragon.
-            </p>
-            <small>" .
-            htmlspecialchars(
-                $e->getMessage(),
-                ENT_QUOTES,
-                'UTF-8'
-            )
-            . "</small>
-        </div>
-    ");
+    error_log('Application database connection: ' . $e->getMessage());
+    http_response_code(503);
+    exit('Applications are temporarily unavailable. Please try again later.');
 
 }
 
@@ -91,7 +64,7 @@ function e($value)
 {
     return htmlspecialchars(
         (string)$value,
-        ENT_QUOTES,
+        ENT_QUOTES | ENT_SUBSTITUTE,
         'UTF-8'
     );
 }
@@ -176,6 +149,9 @@ $uploadWebPath = '../uploads/applications/';
 $errors = array();
 
 $success = false;
+
+require_once __DIR__ . '/../config/recruitment.php';
+$recruitment = recruitment_status($pdo);
 
 
 /*
@@ -264,6 +240,8 @@ if ($studentId === '') {
 
 $form = array(
 
+    'contact_email' => '',
+    'portfolio_url' => '',
     'last_name' => '',
 
     'first_name' => '',
@@ -289,13 +267,42 @@ $form = array(
 );
 
 
+require_once __DIR__ . '/../config/application-corrections.php';
+$existingApplication = null;
+$correctionRequest = null;
+try {
+    $existingQuery = $pdo->prepare('SELECT * FROM applications WHERE student_id = ? ORDER BY id DESC LIMIT 1');
+    $existingQuery->execute([$studentId]);
+    $existingApplication = $existingQuery->fetch();
+    if ($existingApplication && normalize_application_status((string) $existingApplication['status']) === CH_STATUS_UNDER_REVIEW && (string) $existingApplication['status'] === 'Changes requested') {
+        $requestQuery = $pdo->prepare("SELECT id, message FROM application_reviews WHERE application_id = ? AND action = 'request_changes' ORDER BY id DESC LIMIT 1");
+        $requestQuery->execute([$existingApplication['id']]);
+        $correctionRequest = $requestQuery->fetch();
+    }
+} catch (PDOException $error) {
+    error_log('Application correction lookup: ' . $error->getMessage());
+    http_response_code(503);
+    exit('Your application is temporarily unavailable. Please try again later.');
+}
+$isCorrection = (bool) $correctionRequest;
+$canSubmit = $isCorrection || ($recruitment['open'] && !$existingApplication);
+if ($isCorrection) {
+    foreach (['contact_email'=>'contact_email', 'portfolio_url'=>'portfolio_url', 'last_name'=>'last_name', 'first_name'=>'first_name', 'middle_name'=>'middle_name', 'gender'=>'gender', 'age'=>'age', 'year_level'=>'year_level', 'course'=>'course', 'facebook'=>'facebook_url', 'position'=>'desired_position', 'reason'=>'motivation', 'background'=>'journalism_background'] as $field => $column) {
+        $form[$field] = (string) ($existingApplication[$column] ?? '');
+    }
+}
+
 /*
 |--------------------------------------------------------------------------
 | FORM SUBMISSION
 |--------------------------------------------------------------------------
 */
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$canSubmit) {
+    http_response_code(403);
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $canSubmit) {
 
 
     /*
@@ -304,90 +311,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     |--------------------------------------------------------------------------
     */
 
-    $form['last_name'] =
-        trim(
-            isset($_POST['last_name'])
-                ? $_POST['last_name']
-                : ''
-        );
-
-    $form['first_name'] =
-        trim(
-            isset($_POST['first_name'])
-                ? $_POST['first_name']
-                : ''
-        );
-
-    $form['middle_name'] =
-        trim(
-            isset($_POST['middle_name'])
-                ? $_POST['middle_name']
-                : ''
-        );
-
-    $postedStudentId =
-        trim(
-            isset($_POST['student_id'])
-                ? $_POST['student_id']
-                : ''
-        );
-
-    $form['gender'] =
-        trim(
-            isset($_POST['gender'])
-                ? $_POST['gender']
-                : ''
-        );
-
-    $form['age'] =
-        trim(
-            isset($_POST['age'])
-                ? $_POST['age']
-                : ''
-        );
-
-    $form['year_level'] =
-        trim(
-            isset($_POST['year_level'])
-                ? $_POST['year_level']
-                : ''
-        );
-
-    $form['course'] =
-        trim(
-            isset($_POST['course'])
-                ? $_POST['course']
-                : ''
-        );
-
-    $form['facebook'] =
-        trim(
-            isset($_POST['facebook'])
-                ? $_POST['facebook']
-                : ''
-        );
-
-    $form['position'] =
-        trim(
-            isset($_POST['position'])
-                ? $_POST['position']
-                : ''
-        );
-
-    $form['reason'] =
-        trim(
-            isset($_POST['reason'])
-                ? $_POST['reason']
-                : ''
-        );
-
-    $form['background'] =
-        trim(
-            isset($_POST['background'])
-                ? $_POST['background']
-                : ''
-        );
-
+    foreach (['contact_email' => 254, 'portfolio_url' => 1000, 'last_name' => 100, 'first_name' => 100, 'middle_name' => 100,
+        'gender' => 30, 'age' => 2, 'year_level' => 30, 'course' => 150,
+        'facebook' => 255, 'position' => 50, 'reason' => 10000, 'background' => 3] as $field => $limit) {
+        $form[$field] = application_text($_POST, $field, $limit, $errors);
+    }
+    if (!filter_var($form['contact_email'], FILTER_VALIDATE_EMAIL)) $errors[] = 'Enter a valid contact email address.';
+    if ($form['portfolio_url'] !== '' && (!filter_var($form['portfolio_url'], FILTER_VALIDATE_URL) || !in_array(strtolower(parse_url($form['portfolio_url'], PHP_URL_SCHEME) ?? ''), ['https', 'http'], true) || isset(parse_url($form['portfolio_url'])['user']))) $errors[] = 'Enter a valid HTTP or HTTPS portfolio link.';
+    $postedStudentId = application_text($_POST, 'student_id', 9, $errors);
 
     /*
     |--------------------------------------------------------------------------
@@ -527,10 +458,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     */
 
     if (
-        !filter_var(
-            $form['facebook'],
-            FILTER_VALIDATE_URL
-        )
+        !application_facebook_url($form['facebook'])
     ) {
 
         $errors[] =
@@ -605,17 +533,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             : null;
 
 
+    $replacePhoto = !$isCorrection || ($photo !== null && (!is_array($photo) || ($photo['error'] ?? null) !== UPLOAD_ERR_NO_FILE));
     $photoMime = '';
     $photoExtension = '';
 
 
+    if ($replacePhoto) {
     if (
-        !$photo ||
-        $photo['error'] !== UPLOAD_ERR_OK
+        !application_upload_valid($photo, $maxFileSize)
     ) {
 
         $errors[] =
-            'Please upload your applicant photo.';
+            'Please upload a valid applicant photo no larger than 10 MB.';
 
     } else {
 
@@ -649,7 +578,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             );
 
 
-        if ($imageInfo === false) {
+        if ($imageInfo === false || $imageInfo[0] > 10000 || $imageInfo[1] > 10000 || $imageInfo[0] * $imageInfo[1] > 40000000) {
 
             $errors[] =
                 'The applicant photo is not a valid image.';
@@ -694,6 +623,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
 
+    }
+
     /*
     |--------------------------------------------------------------------------
     | SAMPLE OUTPUT
@@ -706,13 +637,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             : null;
 
 
+    $replaceOutput = !$isCorrection || ($sample !== null && (!is_array($sample) || ($sample['error'] ?? null) !== UPLOAD_ERR_NO_FILE));
+    if ($replaceOutput) {
     if (
-        !$sample ||
-        $sample['error'] !== UPLOAD_ERR_OK
+        !application_upload_valid($sample, $maxFileSize)
     ) {
 
         $errors[] =
-            'Please upload your sample output.';
+            'Please upload a valid sample output no larger than 10 MB.';
 
     } else {
 
@@ -773,6 +705,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     }
 
+
+    }
 
     /*
     |--------------------------------------------------------------------------
@@ -841,7 +775,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
 
 
-                if ($duplicate->fetch()) {
+                if ($duplicate->fetch() && !$isCorrection) {
 
                     $errors[] =
                         'You have already submitted an application.';
@@ -852,9 +786,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         } catch (PDOException $e) {
 
-            $errors[] =
-                'Unable to check your application record: ' .
-                $e->getMessage();
+            error_log('Application record check: ' . $e->getMessage());
+            $errors[] = 'Unable to check your application record. Please try again later.';
 
         }
 
@@ -983,6 +916,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         |--------------------------------------------------------------------------
         */
 
+        if ($replacePhoto) {
         if (
             !move_uploaded_file(
                 $photo['tmp_name'],
@@ -1001,13 +935,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
 
+        }
+
         /*
         |--------------------------------------------------------------------------
         | MOVE PDF
         |--------------------------------------------------------------------------
         */
 
-        if (empty($errors)) {
+        if (empty($errors) && $replaceOutput) {
 
             if (
                 !move_uploaded_file(
@@ -1042,6 +978,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
 
                 $pdo->beginTransaction();
+                // Serialize submissions for this account across different login sessions.
+                $accountLock = $pdo->prepare('SELECT student_id FROM users WHERE student_id = ? FOR UPDATE');
+                $accountLock->execute([$studentId]);
+                if (!$accountLock->fetch()) {
+                    throw new RuntimeException('Applicant account unavailable.');
+                }
+                if ($isCorrection) {
+                    $requestId = application_text($_POST, 'correction_request_id', 20, $errors);
+                    if ($errors) throw new RuntimeException('Invalid correction request.');
+                    application_correct($pdo, $studentId, (int) $existingApplication['id'], (int) $requestId, $form,
+                        $replacePhoto ? $photoDatabasePath : null, $replaceOutput ? $sampleDatabasePath : null);
+                } else {
+                $duplicateCheck = $pdo->prepare('SELECT id FROM applications WHERE student_id = ? LIMIT 1 FOR UPDATE');
+                $duplicateCheck->execute([$studentId]);
+                if ($duplicateCheck->fetch()) {
+                    throw new RuntimeException('Duplicate application blocked.');
+                }
+
+                // Recheck after uploads and lock the schedule until this submission commits.
+                $recruitment = recruitment_status($pdo, true);
+                if (!$recruitment['open']) {
+                    throw new RuntimeException($recruitment['title'] . ' ' . $recruitment['message']);
+                }
 
 
                 $stmt =
@@ -1135,12 +1094,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $sampleDatabasePath,
 
                         ':status' =>
-                            'Pending'
+                            'PENDING'
 
                     )
                 );
 
 
+                }
+                $savedId = $isCorrection ? (int) $existingApplication['id'] : (int) $pdo->lastInsertId();
+                $pdo->prepare('UPDATE applications SET contact_email=?, portfolio_url=? WHERE id=? AND student_id=?')->execute([$form['contact_email'], $form['portfolio_url'] ?: null, $savedId, $studentId]);
+                if (!$isCorrection) {
+                    $pdo->prepare('INSERT INTO applicant_notifications (student_id, application_id, title, message) VALUES (?, ?, ?, ?)')->execute([$studentId, $savedId, 'Application received', 'Your Campus Headliner application has been received and is pending review. Check your tracker for updates.']);
+                }
                 $pdo->commit();
 
 
@@ -1183,9 +1148,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
 
 
-                $errors[] =
-                    'Unable to save your application: ' .
-                    $e->getMessage();
+                error_log('Application submission: ' . $e->getMessage());
+                $errors[] = 'Unable to save your application. It may already have been submitted, or recruitment may have closed. Check your tracker before trying again.';
 
             }
 
@@ -1222,7 +1186,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ========================================================= */
 
 @import url(
-    'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap'
+    'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Inter:wght@600;700;800&display=swap'
 );
 
 
@@ -1701,9 +1665,9 @@ h1 {
         0;
 
     font-family:
-        'Playfair Display',
-        Georgia,
-        serif;
+        'Inter',
+        Arial,
+        sans-serif;
 
     font-size:
         clamp(36px,3.3vw,52px);
@@ -1910,9 +1874,9 @@ h1 {
         0 0 8px;
 
     font-family:
-        'Playfair Display',
-        Georgia,
-        serif;
+        'Inter',
+        Arial,
+        sans-serif;
 
     font-size:
         25px;
@@ -1967,9 +1931,9 @@ h1 {
         var(--ink);
 
     font-family:
-        'Playfair Display',
-        Georgia,
-        serif;
+        'Inter',
+        Arial,
+        sans-serif;
 
     font-size:
         18px;
@@ -3192,6 +3156,8 @@ body.sidebar-collapsed .nav a.active::after { display: none; }
 </style>
 
     <link rel="stylesheet" href="../css/sidebar-icons.css">
+    <link rel="stylesheet" href="../css/applicant-theme.css">
+    <script src="../js/applicant-theme.js" defer></script>
 </head>
 
 
@@ -3388,6 +3354,34 @@ body.sidebar-collapsed .nav a.active::after { display: none; }
 
         </a>
 
+        <a
+            href="https://campusheadliner.southernleytestateu.edu.ph/"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+
+            <svg viewBox="0 0 24 24">
+
+                <path
+                    d="M14 5h5v5"
+                />
+
+                <path
+                    d="m13 11 6-6"
+                />
+
+                <path
+                    d="M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"
+                />
+
+            </svg>
+
+            <span>
+                Official Campus Headliner Site
+            </span>
+
+        </a>
+
 
     </nav>
 
@@ -3444,6 +3438,13 @@ body.sidebar-collapsed .nav a.active::after { display: none; }
             </span>
 
 
+        </div>
+
+        <div class="topbar-right">
+            <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5Z"/></svg>
+                <span data-theme-label>Dark mode</span>
+            </button>
         </div>
 
 
@@ -3551,7 +3552,7 @@ body.sidebar-collapsed .nav a.active::after { display: none; }
 
 
                     <h2>
-                        Application submitted successfully.
+                        <?= $isCorrection ? 'Corrections submitted successfully.' : 'Application submitted successfully.' ?>
                     </h2>
 
 
@@ -3561,7 +3562,7 @@ body.sidebar-collapsed .nav a.active::after { display: none; }
                         have been saved successfully.
 
                         Your application status is currently
-                        <strong>Pending</strong>.
+                        <strong>PENDING</strong>.
 
                         You can check your application through
                         <strong>Track My Application</strong>
@@ -3573,9 +3574,20 @@ body.sidebar-collapsed .nav a.active::after { display: none; }
                 </div>
 
 
+            <?php elseif ($existingApplication && !$isCorrection): ?>
+                <div class="success-card"><h2>Your application has been submitted.</h2><p>The form will reopen if the review team requests corrections.</p><p><a href="tracker.php">View your application status &rarr;</a></p></div>
+            <?php elseif (!$canSubmit): ?>
+                <div class="success-card" role="status">
+                    <h2><?= e($recruitment['title']) ?></h2>
+                    <p><?= e($recruitment['message']) ?></p>
+                    <p><a href="dashboard.php">Return to your dashboard &rarr;</a></p>
+                </div>
             <?php else: ?>
 
 
+                <?php if ($isCorrection): ?>
+                    <div class="success-card" role="status"><h2>Correct your application</h2><p style="white-space:pre-wrap;overflow-wrap:anywhere"><?= e($correctionRequest['message']) ?></p><p>Update the requested information below. Upload a new PDF to replace your submitted output. Leave either upload empty to keep its current file. Corrections are allowed even when recruitment is closed.</p></div>
+                <?php endif; ?>
                 <!-- ERRORS -->
 
                 <?php if (!empty($errors)): ?>
@@ -3617,6 +3629,8 @@ body.sidebar-collapsed .nav a.active::after { display: none; }
                     enctype="multipart/form-data"
                     id="applicationForm"
                 >
+                    <input type="hidden" name="application_csrf" value="<?= e($_SESSION['application_csrf']) ?>">
+                    <?php if ($isCorrection): ?><input type="hidden" name="correction_request_id" value="<?= e(is_string($_POST['correction_request_id'] ?? null) ? $_POST['correction_request_id'] : $correctionRequest['id']) ?>"><?php endif; ?>
 
 
                     <!-- =============================================
@@ -3868,7 +3882,7 @@ body.sidebar-collapsed .nav a.active::after { display: none; }
                                                 id="applicant_photo"
                                                 name="applicant_photo"
                                                 accept="image/jpeg,image/png,image/webp"
-                                                required
+                                                <?= $isCorrection ? '' : 'required' ?>
                                             >
 
 
@@ -4116,7 +4130,9 @@ body.sidebar-collapsed .nav a.active::after { display: none; }
                         <div class="fields">
 
 
-                            <!-- DESIRED POSITION -->
+                            <div class="field"><label for="contact_email">Contact email <span class="required">*</span></label><input type="email" id="contact_email" name="contact_email" maxlength="254" autocomplete="email" required value="<?= e($form['contact_email']) ?>"><small class="help">Application updates and interview details will be emailed here. You can also check your tracker.</small></div>
+<div class="field"><label for="portfolio_url">Portfolio / existing work link (optional)</label><input type="url" id="portfolio_url" name="portfolio_url" maxlength="1000" value="<?= e($form['portfolio_url']) ?>" placeholder="https://"><small class="help">Share your published articles, photography, designs, videos, or project portfolio. Ensure reviewers can open the link. A sample PDF is still required.</small></div>
+<!-- DESIRED POSITION -->
 
                             <div class="field">
 
@@ -4288,7 +4304,7 @@ body.sidebar-collapsed .nav a.active::after { display: none; }
                                         id="sample_output"
                                         name="sample_output"
                                         accept="application/pdf,.pdf"
-                                        required
+                                        <?= $isCorrection ? '' : 'required' ?>
                                     >
 
 
@@ -4348,7 +4364,7 @@ body.sidebar-collapsed .nav a.active::after { display: none; }
                                     id="submitButton"
                                 >
 
-                                    Submit Application
+                                    <?= $isCorrection ? 'Submit Corrections' : 'Submit Application' ?>
 
                                 </button>
 

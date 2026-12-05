@@ -11,6 +11,15 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS admin_accounts (
 if (!$pdo->query("SHOW COLUMNS FROM applications LIKE 'status'")->fetch()) {
     $pdo->exec("ALTER TABLE applications ADD status VARCHAR(30) NOT NULL DEFAULT 'Pending'");
 }
+foreach ([
+    'Pending' => 'PENDING',
+    'Under review' => 'UNDER REVIEW',
+    'Under interview' => 'INTERVIEW',
+    'Approved' => 'ACCEPTED',
+    'Declined' => 'REJECTED',
+] as $old => $new) {
+    $pdo->prepare('UPDATE applications SET status = ? WHERE status = ?')->execute([$new, $old]);
+}
 $pdo->exec("CREATE TABLE IF NOT EXISTS application_reviews (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     application_id INT UNSIGNED NOT NULL,

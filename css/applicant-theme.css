@@ -1,0 +1,277 @@
+html[data-theme="dark"] {
+    color-scheme: dark;
+    --navy: #dce3ff;
+    --navy-dark: #0c1022;
+    --navy-light: #293161;
+    --blue: #a8b8ff;
+    --bg: #11141d;
+    --text: #e6e9f2;
+    --muted: #a3abc0;
+    --border: #34394a;
+    --soft: #252a3b;
+    --success: #74d7a0;
+    --shadow: 0 12px 35px rgba(0, 0, 0, .28);
+    --surface: #1a1e2b;
+    --input-surface: #151a27;
+    --paper: #11141d;
+    --ink: #e6e9f2;
+    --danger-bg: #42232b;
+    --success-bg: #1d382b;
+}
+
+html[data-theme="dark"] body {
+    background: var(--bg);
+    color: var(--text);
+}
+
+html[data-theme="dark"] .sidebar {
+    background: #171b4d;
+}
+
+html[data-theme="dark"] .topbar,
+html[data-theme="dark"] .menu-toggle,
+html[data-theme="dark"] .notification-toggle,
+html[data-theme="dark"] .notification-menu,
+html[data-theme="dark"] .notification-item,
+html[data-theme="dark"] .theme-toggle,
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .tracker-panel,
+html[data-theme="dark"] .tracker-button:not(.primary),
+html[data-theme="dark"] .current .step-marker,
+html[data-theme="dark"] .tracker-feed li::before,
+html[data-theme="dark"] .account-form input {
+    background: var(--surface);
+    color: var(--text);
+}
+
+html[data-theme="dark"] .welcome,
+html[data-theme="dark"] .account-form > button,
+html[data-theme="dark"] .tracker-step-tag,
+html[data-theme="dark"] .complete .step-marker,
+html[data-theme="dark"] .tracker-button.primary {
+    background: #293161;
+}
+
+html[data-theme="dark"] .notification-item:hover {
+    background: #252a3b;
+}
+
+html[data-theme="dark"] .notification-item.is-unread {
+    background: #22283b;
+}
+
+html[data-theme="dark"] .notification-item time,
+html[data-theme="dark"] footer {
+    color: #a3abc0;
+}
+
+html[data-theme="dark"] .notification-badge {
+    border-color: var(--surface);
+}
+
+html[data-theme="dark"] .quick-action {
+    border-color: var(--border);
+}
+
+html[data-theme="dark"] .quick-action:hover,
+html[data-theme="dark"] .menu-toggle:hover,
+html[data-theme="dark"] .notification-toggle:hover {
+    background: #252a3b;
+}
+
+html[data-theme="dark"] .menu-toggle:hover,
+html[data-theme="dark"] .notification-toggle:hover {
+    border-color: var(--border);
+}
+
+html[data-theme="dark"] .theme-toggle:hover {
+    border-color: var(--border);
+    background: #252a3b;
+}
+
+html[data-theme="dark"] .tracker-status.pending {
+    color: #c4cbe0;
+    background: #30364a;
+}
+
+html[data-theme="dark"] .tracker-status.under-review {
+    color: #a9c5ff;
+    background: #1b2c4b;
+}
+
+html[data-theme="dark"] .tracker-status.interview {
+    color: #d0baff;
+    background: #302548;
+}
+
+html[data-theme="dark"] .tracker-status.accepted,
+html[data-theme="dark"] .tracker-status.approved {
+    color: #8fe0aa;
+    background: #1d382b;
+}
+
+html[data-theme="dark"] .tracker-status.rejected {
+    color: #ffaaaa;
+    background: #42232b;
+}
+
+html[data-theme="dark"] .account-form .password-toggle {
+    background: transparent;
+    color: var(--text);
+}
+
+html[data-theme="dark"] .account-form .password-toggle:hover {
+    background: #30364a;
+}
+
+html[data-theme="dark"] .account-alert.error {
+    background: #42232b;
+    color: #ffaaaa;
+}
+
+html[data-theme="dark"] .account-alert.success {
+    background: #1d382b;
+    color: #8fe0aa;
+}
+
+html[data-theme="dark"] .application-page,
+html[data-theme="dark"] .page {
+    color: var(--text);
+}
+
+html[data-theme="dark"] .application-page .topbar,
+html[data-theme="dark"] .topbar {
+    background: var(--surface);
+}
+
+html[data-theme="dark"] .application-page .menu-toggle,
+html[data-theme="dark"] .menu-toggle {
+    background: var(--surface);
+    color: var(--text);
+}
+
+html[data-theme="dark"] .positions ul,
+html[data-theme="dark"] .radios label,
+html[data-theme="dark"] .choice,
+html[data-theme="dark"] label,
+html[data-theme="dark"] .label {
+    color: var(--text);
+}
+
+html[data-theme="dark"] input:not([type="radio"]):not([type="checkbox"]),
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+    border-color: var(--border);
+    background: var(--input-surface);
+    color: var(--text);
+}
+
+html[data-theme="dark"] input[readonly] {
+    background: #252a3b;
+    color: #c4cbe0;
+}
+
+html[data-theme="dark"] input[type="radio"],
+html[data-theme="dark"] input[type="checkbox"] {
+    color-scheme: dark;
+}
+
+html[data-theme="dark"] .photo-card,
+html[data-theme="dark"] .photo-preview-wrap {
+    border-color: var(--border);
+    background: var(--surface);
+}
+
+html[data-theme="dark"] .photo-placeholder,
+html[data-theme="dark"] .upload svg,
+html[data-theme="dark"] .upload span {
+    color: #c4cbe0;
+}
+
+html[data-theme="dark"] .photo-button,
+html[data-theme="dark"] .upload {
+    border-color: var(--border);
+    background: #22283b;
+    color: var(--text);
+}
+
+html[data-theme="dark"] .photo-button:hover,
+html[data-theme="dark"] .upload:hover {
+    background: #30364a;
+}
+
+html[data-theme="dark"] .success-card {
+    border-color: #315942;
+    background: #1d382b;
+    color: #a8e8bc;
+}
+
+html[data-theme="dark"] .alert.error {
+    border-color: #70404a;
+    background: #42232b;
+    color: #ffaaaa;
+}
+
+html[data-theme="dark"] button[type="submit"] {
+    background: #293161;
+    color: #fff;
+}
+
+.sidebar {
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar .nav {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--navy);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .2s ease, border-color .2s ease, transform .2s ease;
+}
+
+.theme-toggle:hover {
+    border-color: #c8cce1;
+    background: var(--soft);
+    transform: translateY(-1px);
+}
+
+.theme-toggle:focus-visible {
+    outline: 3px solid rgba(49, 58, 138, .32);
+    outline-offset: 2px;
+}
+
+.topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-left: auto;
+}
+
+.theme-toggle svg {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}

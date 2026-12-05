@@ -2,7 +2,7 @@
 .admin-content h1 { font-size:28px; letter-spacing:-.8px; margin-bottom:8px; }
 .muted { color:var(--muted); font-size:13px; line-height:1.7; }
 .kicker { color:var(--blue); font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; margin:20px 0 10px; }
-.summary-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin:25px 0; }
+.summary-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:16px; margin:25px 0; }
 .summary-grid strong { display:block; font-size:28px; margin-top:8px; }
 .review-grid { display:grid; grid-template-columns:minmax(260px,.75fr) minmax(0,1.25fr); gap:24px; align-items:start; }
 .filters { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; margin:20px 0; }
@@ -91,3 +91,20 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
     .admin-shell .topbar { padding-inline:16px; }.admin-shell .topbar-left { gap:10px; }
     .login-card { padding:27px 24px; }.login-card h1 { font-size:23px; }
 }
+
+.recruitment-settings { margin-top:24px; }
+.recruitment-settings > .muted { margin-top:8px; }
+.recruitment-form { display:grid; grid-template-columns:1fr 1fr auto; align-items:end; gap:18px; }
+.recruitment-form label { margin:18px 0 0; }
+.recruitment-form button { margin-bottom:0; }
+@media (max-width:800px) { .recruitment-form { grid-template-columns:1fr; gap:0; } .recruitment-form button { margin-top:18px; } }
+
+.badge--interview { background:#e8efff; color:#234eaa; }
+.badge--under-review { background:#e8f1ff; color:#1d4ed8; }
+.badge--accepted { background:#e8f5ee; color:#176b3a; }
+.badge--rejected { background:#fdecec; color:#9f2d2d; }
+.new-application { display:inline-block; margin-left:6px; padding:3px 6px; border-radius:999px; background:#dbeafe; color:#1d4ed8; font-size:9px; letter-spacing:.08em; vertical-align:middle; }
+.row-submitted { margin-top:5px; font-size:11px; }
+#interview-fields { margin:20px 0; padding:18px; border:1px solid #b9c8e8; border-radius:10px; }
+.details-grid dd { overflow-wrap:anywhere; }
+@media(min-width:601px) and (max-width:1000px) { .summary-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }

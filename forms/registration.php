@@ -1,6 +1,6 @@
 <?php
 
-session_start();
+require_once __DIR__ . '/../config/applicant-session.php';
 require_once "../config/database.php";
 
 /*
@@ -42,6 +42,7 @@ $todayLabel = date('l, F j, Y');
         rel="stylesheet"
         href="../css/login.css"
     >
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
@@ -65,6 +66,10 @@ $todayLabel = date('l, F j, Y');
         >
 
         <div class="brand-inner">
+            <a class="brand-return" href="landing.php">
+                <i class="fi fi-rr-arrow-small-left" aria-hidden="true"></i>
+                <span>Return to Homepage</span>
+            </a>
 
             <div class="brand-chip">
                 <img
@@ -103,7 +108,6 @@ $todayLabel = date('l, F j, Y');
     <main class="form-panel">
 
         <div class="form-container">
-
             <!-- HEADER -->
             <header class="form-header">
 
@@ -144,6 +148,7 @@ $todayLabel = date('l, F j, Y');
                 novalidate
             >
 
+                <input type="hidden" name="auth_csrf" value="<?= htmlspecialchars($_SESSION['auth_csrf'], ENT_QUOTES, 'UTF-8') ?>">
                 <!-- STUDENT ID -->
                 <div class="field">
 

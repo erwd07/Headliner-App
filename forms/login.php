@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/applicant-session.php';
 require_once "../config/database.php";
 
 $error = '';
@@ -18,8 +18,8 @@ $todayLabel = date('l, F j, Y');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    $student_id = trim($_POST['student_id'] ?? '');
-    $password = $_POST['password'] ?? '';
+    $student_id = trim(auth_text($_POST, 'student_id', 9));
+    $password = auth_text($_POST, 'password', 4096);
 
     /*
     |--------------------------------------------------------------------------
@@ -27,7 +27,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     |--------------------------------------------------------------------------
     */
 
-    if ($student_id === '' || $password === '') {
+    if (!auth_csrf_valid($_POST['auth_csrf'] ?? null, $_SESSION['auth_csrf'])) {
+        http_response_code(403);
+        $error = 'Reload the page and try again.';
+    } elseif (time() < ($_SESSION['applicant_retry_at'] ?? 0)) {
+        $error = 'Please wait a moment before trying again.';
+    } elseif ($student_id === '' || $password === '') {
 
         $error = 'Please fill in all fields.';
 
@@ -95,6 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     */
 
                     session_regenerate_id(true);
+                    $_SESSION = ['auth_csrf' => bin2hex(random_bytes(32))];
 
                     /*
                     |--------------------------------------------------------------------------
@@ -116,6 +122,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     |--------------------------------------------------------------------------
                     */
 
+                    $_SESSION['applicant_retry_at'] = time() + 3;
                     $error = 'Invalid student ID or password.';
                 }
 
@@ -158,6 +165,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         rel="stylesheet"
         href="../css/login.css"
     >
+    <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
 
     <style>
         /* Lets login.js detect browser autofill via animationstart,
@@ -193,6 +201,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         >
 
         <div class="brand-inner">
+            <a class="brand-return" href="landing.php">
+                <i class="fi fi-rr-arrow-small-left" aria-hidden="true"></i>
+                <span>Return to Homepage</span>
+            </a>
 
             <div class="brand-chip">
                 <img
@@ -229,7 +241,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <main class="form-panel">
 
         <div class="form-container">
-
             <!-- HEADER -->
             <header class="form-header">
 
@@ -272,6 +283,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 novalidate
             >
 
+                <input type="hidden" name="auth_csrf" value="<?= htmlspecialchars($_SESSION['auth_csrf'], ENT_QUOTES, 'UTF-8') ?>">
                 <!-- STUDENT ID -->
                 <div class="field">
 
@@ -286,7 +298,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         type="text"
                         autocomplete="username"
                         value="<?= htmlspecialchars(
-                            $_POST['student_id'] ?? '',
+                            auth_text($_POST, 'student_id', 9),
                             ENT_QUOTES,
                             'UTF-8'
                         ) ?>"

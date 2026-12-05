@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/applicant-session.php';
 
 $isLoggedIn = $_SESSION['logged'] ?? false;
 $studentId = $_SESSION['student_id'] ?? '';
@@ -12,14 +12,19 @@ if (!$isLoggedIn) {
 
 require_once __DIR__ . '/../config/reviews.php';
 $pdo = review_db();
+require_once __DIR__ . '/../config/recruitment.php';
+$recruitment = recruitment_status($pdo);
+$correctionQuery = $pdo->prepare("SELECT status FROM applications WHERE student_id = ? ORDER BY id DESC LIMIT 1");
+$correctionQuery->execute([$studentId]);
+$needsCorrection = trim((string) $correctionQuery->fetchColumn()) === 'Changes requested';
 $notificationToken = $_SESSION['notification_token'] ?? bin2hex(random_bytes(32));
 $_SESSION['notification_token'] = $notificationToken;
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['notification_action'])) {
     header('Content-Type: application/json; charset=UTF-8');
-    if (!hash_equals($notificationToken, (string) ($_POST['notification_token'] ?? ''))) {
+    if (!auth_csrf_valid($_POST['notification_token'] ?? null, $notificationToken)) {
         http_response_code(403); echo json_encode(['success' => false]); exit;
     }
-    $action = (string) $_POST['notification_action'];
+    $action = auth_text($_POST, 'notification_action', 30);
     if (!in_array($action, ['mark_read', 'mark_all_read'], true)) {
         http_response_code(400); echo json_encode(['success' => false]); exit;
     }
@@ -53,6 +58,8 @@ $unreadNotificationCount = count(array_filter($notifications, fn($notification) 
 
     <link rel="stylesheet" href="../css/portal.css">
     <link rel="stylesheet" href="../css/sidebar-icons.css">
+    <link rel="stylesheet" href="../css/applicant-theme.css">
+    <script src="../js/applicant-theme.js" defer></script>
 </head>
 
 <body>
@@ -107,6 +114,10 @@ $unreadNotificationCount = count(array_filter($notifications, fn($notification) 
                         </div>
                     </section>
                 </div>
+                <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5Z"/></svg>
+                    <span data-theme-label>Dark mode</span>
+                </button>
                 <div class="user">
                     <div class="avatar">
                         <?= $isLoggedIn ? 'CH' : 'GU' ?>
@@ -181,22 +192,21 @@ $unreadNotificationCount = count(array_filter($notifications, fn($notification) 
                         </p>
 
                         <div class="notice">
-                            <strong>Recruitment is open.</strong><br>
-                            Prepare your student information and required output before
-                            proceeding to the application form.
+                            <strong><?= htmlspecialchars($recruitment['title'], ENT_QUOTES, 'UTF-8') ?></strong><br>
+                            <?= htmlspecialchars($recruitment['message'], ENT_QUOTES, 'UTF-8') ?>
                         </div>
                     </div>
 
                     <div class="card quick-card">
                         <h3>Quick actions</h3>
 
+                        <?php if ($needsCorrection): ?><p class="notice">The review team requested corrections. Your application form is open for updates and replacement files.</p><?php endif; ?>
                         <div class="quick-actions">
                             <a href="application.php" class="quick-action">
                                 <span>
                                     <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-                                    Start Application
+                                    <?= $needsCorrection ? 'Correct My Application' : ($recruitment['open'] ? 'Start Application' : 'View Application Schedule') ?>
                                 </span>
-                                <span>→</span>
                             </a>
 
                             <a href="tracker.php" class="quick-action">
@@ -204,7 +214,6 @@ $unreadNotificationCount = count(array_filter($notifications, fn($notification) 
                                     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
                                     Track My Application
                                 </span>
-                                <span>→</span>
                             </a>
 
                             <a href="about.php" class="quick-action">
@@ -212,7 +221,6 @@ $unreadNotificationCount = count(array_filter($notifications, fn($notification) 
                                     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg>
                                     About Us
                                 </span>
-                                <span>→</span>
                             </a>
 
                             <a href="https://www.southernleytestateu.edu.ph/index.php/en/" target="_blank" rel="noopener noreferrer" class="quick-action">
@@ -220,7 +228,6 @@ $unreadNotificationCount = count(array_filter($notifications, fn($notification) 
                                     <svg viewBox="0 0 24 24"><path d="M14 5h5v5"/><path d="m13 11 6-6"/><path d="M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg>
                                     SLSU Website
                                 </span>
-                                <span>↗</span>
                             </a>
                         </div>
                     </div>

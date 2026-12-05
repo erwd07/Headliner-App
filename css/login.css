@@ -100,16 +100,49 @@ a {
     position: relative;
     z-index: 2;
 
-    display: flex;
+    display: grid;
+    grid-template-columns: max-content 1fr;
     align-items: center;
-    gap: 14px;
+    column-gap: 14px;
+    row-gap: 10px;
 
     padding: 18px 24px;
 }
 
-/* Compact lockup chip — visible at all sizes, holds the readable logo
-   (the source artwork is dark-on-transparent, so it needs a white plate
-   to stay legible on the navy background). */
+.brand-return {
+    grid-column: 1 / -1;
+    width: max-content;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 12px;
+    border: 1px solid rgba(255, 255, 255, .78);
+    border-radius: 999px;
+    background: var(--white);
+    color: var(--navy-700);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+
+.brand-return:hover {
+    border-color: var(--blue-300);
+    background: var(--blue-100);
+    color: var(--navy-900);
+}
+
+.brand-return .fi {
+    display: inline-flex;
+    align-items: center;
+    font-size: 18px;
+    line-height: 1;
+}
+
+.brand-return .fi::before {
+    display: block;
+}
 
 .brand-chip {
     display: flex;
@@ -157,6 +190,7 @@ a {
 @media (min-width: 960px) {
 
     .brand-inner {
+        display: flex;
         flex-direction: column;
         align-items: flex-start;
 
@@ -165,6 +199,10 @@ a {
 
         padding: 56px 48px 44px;
         gap: 0;
+    }
+
+    .brand-return {
+        margin-bottom: 24px;
     }
 
     .brand-chip {

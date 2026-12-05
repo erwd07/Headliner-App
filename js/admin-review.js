@@ -6,6 +6,13 @@
     const hint = document.getElementById('review-message-hint');
     const submit = form.querySelector('[type="submit"]');
     const update = () => {
+        const fields = document.getElementById('interview-fields');
+        fields.hidden = action.value !== 'interview';
+        fields.querySelectorAll('input, textarea').forEach(input => {
+            const required = action.value === 'interview' && ['interview_at', 'interview_end_at', 'interview_location'].includes(input.name);
+            input.required = required;
+            input.disabled = action.value !== 'interview';
+        });
         message.required = action.value !== '' && action.value !== 'approve';
         hint.textContent = action.value === 'approve'
             ? 'Optional: add a welcome message. Otherwise, a standard approval message will be sent.'

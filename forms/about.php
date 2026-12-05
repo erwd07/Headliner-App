@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/applicant-session.php';
 $isLoggedIn = $_SESSION['logged'] ?? false;
 $studentId = $_SESSION['student_id'] ?? '';
 ?>
@@ -11,6 +11,8 @@ $studentId = $_SESSION['student_id'] ?? '';
     <title>About Us | The Campus Headliner</title>
     <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/3.0.0/uicons-regular-rounded/css/uicons-regular-rounded.css">
     <link rel="stylesheet" href="../css/portal.css">
+    <link rel="stylesheet" href="../css/applicant-theme.css">
+    <script src="../js/applicant-theme.js" defer></script>
     <style>
         .about-content { max-width:1100px; margin-inline:auto; }
         .about-panel { padding:clamp(24px,4vw,48px); }
@@ -48,11 +50,17 @@ $studentId = $_SESSION['student_id'] ?? '';
                 </button>
                 <div class="page-title">About Us<span>The Campus Headliner &middot; SLSU-Sogod Campus</span></div>
             </div>
-            <div class="user">
-                <div class="avatar"><?= $isLoggedIn ? 'CH' : 'GU' ?></div>
-                <div class="user-info">
-                    <strong><?= $isLoggedIn ? 'Applicant' : 'Guest User' ?></strong>
-                    <small><?= $isLoggedIn ? htmlspecialchars($studentId, ENT_QUOTES, 'UTF-8') : 'Not signed in' ?></small>
+            <div class="topbar-right">
+                <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5Z"/></svg>
+                    <span data-theme-label>Dark mode</span>
+                </button>
+                <div class="user">
+                    <div class="avatar"><?= $isLoggedIn ? 'CH' : 'GU' ?></div>
+                    <div class="user-info">
+                        <strong><?= $isLoggedIn ? 'Applicant' : 'Guest User' ?></strong>
+                        <small><?= $isLoggedIn ? htmlspecialchars($studentId, ENT_QUOTES, 'UTF-8') : 'Not signed in' ?></small>
+                    </div>
                 </div>
             </div>
         </header>

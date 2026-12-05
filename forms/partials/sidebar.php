@@ -27,18 +27,30 @@
                 <span>About Us</span>
             </a>
 
+            <a href="account.php" <?= $activePage === 'account' ? 'class="active" aria-current="page"' : '' ?> data-label="Account Settings" aria-label="Account Settings">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>
+                <span>Account Settings</span>
+            </a>
+
             <a href="https://www.southernleytestateu.edu.ph/index.php/en/" target="_blank" rel="noopener noreferrer" data-label="Official SLSU Site" aria-label="Official SLSU Site">
                 <svg viewBox="0 0 24 24"><path d="M14 5h5v5"/><path d="m13 11 6-6"/><path d="M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg>
                 <span>Official SLSU Site</span>
+            </a>
+
+            <a href="https://campusheadliner.southernleytestateu.edu.ph/" target="_blank" rel="noopener noreferrer" data-label="Official Campus Headliner Site" aria-label="Official Campus Headliner Site">
+                <svg viewBox="0 0 24 24"><path d="M14 5h5v5"/><path d="m13 11 6-6"/><path d="M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg>
+                <span>Official Campus Headliner Site</span>
             </a>
         </nav>
 
         <div class="sidebar-footer">
             <?php if ($isLoggedIn): ?>
-                <a href="logout.php" class="logout" id="logoutButton" aria-label="Logout" title="Logout">
-                    <i class="fi fi-rr-sign-out-alt" aria-hidden="true"></i>
+                <form method="post" action="logout.php"><input type="hidden" name="auth_csrf" value="<?= htmlspecialchars($_SESSION['auth_csrf'] ?? '', ENT_QUOTES, 'UTF-8') ?>"><button type="submit" class="logout" id="logoutButton" aria-label="Logout" title="Logout">
+                    <svg class="logout-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M14 8l4 4-4 4M18 12H8"/>
+                    </svg>
                     <span>Logout</span>
-                </a>
+                </button></form>
             <?php else: ?>
                 <a href="login.php" class="logout">Sign In</a>
             <?php endif; ?>

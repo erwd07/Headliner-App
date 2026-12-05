@@ -1,0 +1,2 @@
+# Applicant documents are served only through the authenticated download route.
+Require all denied

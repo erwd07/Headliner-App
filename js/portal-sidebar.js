@@ -70,6 +70,6 @@
         } else {
             confirmed = window.confirm('Are you sure you want to log out?');
         }
-        if (confirmed) window.location.assign(logout.href);
+        if (confirmed) logout.closest('form').requestSubmit();
     });
 })();

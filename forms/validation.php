@@ -1,6 +1,6 @@
 <?php
 
-session_start();
+require_once __DIR__ . '/../config/applicant-session.php';
 require_once "../config/database.php";
 
 /*
@@ -22,16 +22,17 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 |--------------------------------------------------------------------------
 */
 
-$student_id = trim($_POST['student_id'] ?? '');
+if (!auth_csrf_valid($_POST['auth_csrf'] ?? null, $_SESSION['auth_csrf'])) {
+    http_response_code(403);
+    exit('Reload the registration page and try again.');
+}
+$student_id = trim(auth_text($_POST, 'student_id', 9));
 
-// Strip characters that are illegal in an email address, then
-// normalize casing so duplicate checks and storage stay consistent.
-$email = trim($_POST['email'] ?? '');
-$email = filter_var($email, FILTER_SANITIZE_EMAIL);
-$email = strtolower($email);
+// Validate the supplied address instead of silently changing its recipient.
+$email = strtolower(trim(auth_text($_POST, 'email', 254)));
 
-$password = $_POST['password'] ?? '';
-$confirm_password = $_POST['confirm_password'] ?? '';
+$password = auth_text($_POST, 'password', 72);
+$confirm_password = auth_text($_POST, 'confirm_password', 72);
 
 $errors = [];
 
@@ -73,7 +74,7 @@ if ($password === '') {
 } elseif (strlen($password) < 8) {
 
     $errors['password'] =
-        'Password must be at least 8 characters.';
+        'Password must be at least 8 characters and at most 72 bytes.';
 }
 
 
